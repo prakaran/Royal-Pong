@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Music2, RotateCcw, Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeftRight, Music2, Play, RotateCcw, Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide-react';
 import { CrossedBatsMark } from './components/CrossedBatsMark';
 import { SoundEngine } from './game/audio';
 import {
@@ -277,11 +277,11 @@ export default function App() {
           </div>
 
           {/* Bottom actions: Opponent tier selector + primary Play button */}
-          <div className="mb-4 flex w-full max-w-xs flex-col items-center gap-3.5 sm:mb-8">
+          <div className="mb-5 flex w-full max-w-[296px] flex-col items-center gap-3.5 sm:mb-9">
             <div
               role="group"
               aria-label="Select opponent"
-              className="flex w-full items-center justify-between gap-1 rounded-lg bg-[#19130f]/82 p-1 ring-1 ring-[#f4d7b2]/20"
+              className="flex w-full items-center justify-between gap-1 rounded-xl bg-[#19130f]/86 p-1 shadow-md ring-1 ring-[#f4d7b2]/18"
             >
               {TIERS.map((tier) => {
                 const active = difficulty === tier;
@@ -290,10 +290,10 @@ export default function App() {
                     key={tier}
                     type="button"
                     onClick={() => handleDifficulty(tier)}
-                    className={`flex-1 whitespace-nowrap rounded-md px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#f6a542] ${
+                    className={`flex-1 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#f6a542] ${
                       active
-                        ? 'bg-[#c92a2a] text-[#fff8f0]'
-                        : 'text-[#d8c6b2] hover:text-[#fff8f0]'
+                        ? 'bg-gradient-to-b from-[#d1342e] to-[#a81d1d] text-[#fff8f0] shadow-[inset_0_1px_0_rgba(255,224,210,0.28)]'
+                        : 'text-[#d8c6b2] hover:bg-[#281e18]/70 hover:text-[#fff8f0]'
                     }`}
                   >
                     {DIFFICULTY_CONFIGS[tier].shortLabel}
@@ -305,9 +305,26 @@ export default function App() {
             <button
               type="button"
               onClick={handleStartFromMenu}
-              className="w-full rounded-lg bg-[#e87924] px-10 py-3.5 font-display text-3xl font-bold tracking-wide text-[#1a1108] shadow-[0_10px_28px_rgba(232,121,36,0.38)] transition-transform duration-150 hover:bg-[#f28b3b] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffe1b3]"
+              className="group relative flex h-14 w-full items-center justify-center gap-2.5 overflow-hidden rounded-xl bg-gradient-to-b from-[#ffca70] via-[#ee8c2b] to-[#c96016] px-8 text-[#1d1006] shadow-[inset_0_1px_0_rgba(255,246,220,0.78),inset_0_-1px_0_rgba(98,35,4,0.4),0_12px_28px_-6px_rgba(220,114,24,0.52),0_4px_12px_rgba(12,6,2,0.55)] ring-1 ring-[#ffe6be]/55 transition-[transform,filter,box-shadow] duration-150 ease-out hover:brightness-105 hover:shadow-[inset_0_1px_0_rgba(255,248,228,0.9),inset_0_-1px_0_rgba(98,35,4,0.35),0_14px_34px_-4px_rgba(232,126,32,0.62),0_6px_16px_rgba(12,6,2,0.55)] active:translate-y-px active:scale-[0.985] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffe3b8]"
             >
-              PLAY
+              {/* Subtle warm sheen sweep (compositor-only transform) */}
+              <span
+                aria-hidden="true"
+                className="animate-play-sheen pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/32 to-transparent"
+              />
+              {/* Delicate top specular edge */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-3 top-px h-px bg-gradient-to-r from-transparent via-[#fff6dc]/80 to-transparent"
+              />
+              <Play
+                className="relative h-5 w-5 fill-[#1d1006] stroke-[#1d1006] transition-transform duration-150 ease-out group-hover:translate-x-0.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="relative font-display text-[1.7rem] font-bold leading-none tracking-[0.16em]">
+                PLAY
+              </span>
             </button>
           </div>
         </div>

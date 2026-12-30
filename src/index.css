@@ -174,11 +174,29 @@
   animation: vs-crest-in 0.6s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes play-sheen {
+  0%,
+  68% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.animate-play-sheen {
+  animation: play-sheen 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-callout,
   .animate-bats-float,
   .animate-ball-load {
     animation: none;
+  }
+  .animate-play-sheen {
+    animation: none;
+    opacity: 0;
   }
   .animate-load-sweep,
   .animate-screen-in,
