@@ -366,44 +366,51 @@ export default function App() {
             aria-label="Royal Pong 3D table tennis court"
           />
 
-          {/* Minimal Floating Top Scoreboard Bar (zero backdrop-filter over WebGL) */}
-          <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between px-4 pt-[max(12px,env(safe-area-inset-top))] sm:px-6">
+          {/* Systematic Floating Top HUD (matching heights, shared surface language, zero backdrop-filter over WebGL) */}
+          <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))] sm:px-6">
+            {/* Desktop/Tablet left brand wordmark (hidden on mobile per user request) */}
             <button
               type="button"
               onClick={handleBackToMenu}
               title="Back to Menu"
-              className="pointer-events-auto flex items-center gap-2 rounded-lg bg-[#19130f]/82 px-3 py-1.5 shadow-sm ring-1 ring-[#f4d7b2]/15 transition-colors hover:bg-[#2a2019] focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+              className="pointer-events-auto hidden h-10 items-center rounded-xl bg-[#19130f]/86 px-3.5 shadow-md ring-1 ring-[#f4d7b2]/16 transition-colors hover:bg-[#2a2019] focus-visible:outline-2 focus-visible:outline-[#f6a542] sm:flex"
             >
-              <span className="font-display text-lg font-bold tracking-wide text-[#f6e8d5] whitespace-nowrap">
+              <span className="font-display text-xl font-bold tracking-wide text-[#f6e8d5] whitespace-nowrap">
                 Royal Pong
               </span>
             </button>
 
-            <div className="pointer-events-auto flex items-center gap-3 rounded-lg bg-[#19130f]/88 px-4 py-1.5 shadow-md ring-1 ring-[#f4d7b2]/18 sm:gap-5 sm:px-5">
+            {/* Broadcast Scoreboard Module (exact h-10 aligned with tool rail) */}
+            <div
+              className="pointer-events-auto flex h-10 items-center gap-3 rounded-xl bg-[#19130f]/88 px-3.5 shadow-md ring-1 ring-[#f4d7b2]/18 sm:gap-4 sm:px-5"
+              aria-label={`Score: You ${hud.playerScore}, Opponent ${hud.aiScore}`}
+            >
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-xs font-semibold tracking-wide transition-colors ${
-                    hud.server === 'player' ? 'text-[#f6a542]' : 'text-[#c9b9a6]'
+                  className={`border-b-2 pb-0.5 text-[11px] font-bold tracking-wider transition-colors sm:text-xs ${
+                    hud.server === 'player'
+                      ? 'border-[#f6a542] text-[#ffcf78]'
+                      : 'border-transparent text-[#bda994]'
                   }`}
                 >
                   YOU
                 </span>
-                <span className="font-display text-2xl font-bold leading-none tabular-nums text-[#fff8ee] sm:text-3xl">
+                <span className="font-display min-w-[1.2ch] text-center text-2xl font-bold leading-none tabular-nums text-[#fff8ee] sm:text-3xl">
                   {hud.playerScore}
                 </span>
               </div>
 
-              <span className="text-sm font-medium text-[#9f8d7a]" aria-hidden="true">
-                –
-              </span>
+              <span className="h-4 w-px bg-[#f4d7b2]/20" aria-hidden="true" />
 
               <div className="flex items-center gap-2">
-                <span className="font-display text-2xl font-bold leading-none tabular-nums text-[#fff8ee] sm:text-3xl">
+                <span className="font-display min-w-[1.2ch] text-center text-2xl font-bold leading-none tabular-nums text-[#fff8ee] sm:text-3xl">
                   {hud.aiScore}
                 </span>
                 <span
-                  className={`text-xs font-semibold tracking-wide transition-colors ${
-                    hud.server === 'ai' ? 'text-[#f6a542]' : 'text-[#c9b9a6]'
+                  className={`border-b-2 pb-0.5 text-[11px] font-bold tracking-wider transition-colors sm:text-xs ${
+                    hud.server === 'ai'
+                      ? 'border-[#f6a542] text-[#ffcf78]'
+                      : 'border-transparent text-[#bda994]'
                   }`}
                 >
                   OPP
@@ -411,40 +418,80 @@ export default function App() {
               </div>
             </div>
 
-            <div className="pointer-events-auto flex items-center gap-1.5">
+            {/* Unified Right Tool Rail (Switch Sides | Sound | Restart) */}
+            <div
+              className="pointer-events-auto flex h-10 items-center overflow-hidden rounded-xl bg-[#19130f]/86 shadow-md ring-1 ring-[#f4d7b2]/16"
+              role="group"
+              aria-label="Match controls"
+            >
               <button
                 type="button"
                 onClick={handleSwitchSide}
                 aria-label="Switch side of table"
                 title={hud.playerSide === 1 ? 'Switch to North end' : 'Switch to South end'}
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#19130f]/82 text-[#f2e4d0] ring-1 ring-[#f4d7b2]/15 transition-colors hover:bg-[#2a2019] focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+                className="flex h-10 w-10 items-center justify-center text-[#f2e4d0] transition-colors hover:bg-[#2a2019] active:bg-[#362920] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#f6a542]"
               >
                 <ArrowLeftRight className="h-4 w-4" />
               </button>
+              <span className="h-5 w-px bg-[#f4d7b2]/14" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleMute}
                 aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#19130f]/82 text-[#f2e4d0] ring-1 ring-[#f4d7b2]/15 transition-colors hover:bg-[#2a2019] focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+                title={muted ? 'Unmute sound' : 'Mute sound'}
+                className="flex h-10 w-10 items-center justify-center text-[#f2e4d0] transition-colors hover:bg-[#2a2019] active:bg-[#362920] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#f6a542]"
               >
-                {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                {muted ? <VolumeX className="h-4 w-4 text-[#d6b29a]" /> : <Volume2 className="h-4 w-4" />}
               </button>
+              <span className="h-5 w-px bg-[#f4d7b2]/14" aria-hidden="true" />
               <button
                 type="button"
                 onClick={handleRematch}
                 aria-label="Restart match"
-                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#19130f]/82 text-[#f2e4d0] ring-1 ring-[#f4d7b2]/15 transition-colors hover:bg-[#2a2019] focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+                title="Restart match"
+                className="flex h-10 w-10 items-center justify-center text-[#f2e4d0] transition-colors hover:bg-[#2a2019] active:bg-[#362920] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#f6a542]"
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
             </div>
           </header>
 
+          {/* Compact Upper-Right Zoom Rail (aligned directly beneath Match Controls in open sky — out of thumb play zone!) */}
+          {hud.phase !== 'match_over' && (
+            <div
+              className="pointer-events-auto fixed right-3 top-[calc(max(12px,env(safe-area-inset-top))+48px)] z-20 flex h-9 items-center overflow-hidden rounded-xl bg-[#19130f]/82 shadow-sm ring-1 ring-[#f4d7b2]/14 sm:right-6"
+              role="group"
+              aria-label="Board zoom"
+            >
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={hud.cameraZoom <= 0.01}
+                aria-label="Zoom out from board"
+                title="Zoom out"
+                className="flex h-9 w-10 items-center justify-center text-[#f2e4d0] transition-colors hover:bg-[#2a2019] active:bg-[#362920] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#f6a542]"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <span className="h-4 w-px bg-[#f4d7b2]/14" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                disabled={hud.cameraZoom >= 0.99}
+                aria-label="Zoom in closer to board"
+                title="Zoom in"
+                className="flex h-9 w-10 items-center justify-center text-[#f2e4d0] transition-colors hover:bg-[#2a2019] active:bg-[#362920] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#f6a542]"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Brief Floating Nepali / Spin Callout */}
           {hud.callout && hud.phase !== 'match_over' && (
             <div
               key={hud.callout.id}
-              className="animate-callout pointer-events-none fixed left-1/2 top-[22%] z-20 whitespace-nowrap text-center"
+              className="animate-callout pointer-events-none fixed left-1/2 top-[24%] z-20 whitespace-nowrap text-center"
             >
               <span
                 className={`font-display text-3xl font-bold tracking-wide drop-shadow-[0_3px_10px_rgba(0,0,0,0.65)] sm:text-4xl ${
@@ -457,36 +504,6 @@ export default function App() {
               >
                 {hud.callout.text}
               </span>
-            </div>
-          )}
-
-          {/* Compact Right-Edge Zoom Controls (bring the board closer / wider — plus 2-finger pinch!) */}
-          {hud.phase !== 'match_over' && (
-            <div
-              className="pointer-events-auto fixed right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1.5 rounded-lg bg-[#19130f]/78 p-1 ring-1 ring-[#f4d7b2]/15"
-              role="group"
-              aria-label="Board zoom"
-            >
-              <button
-                type="button"
-                onClick={handleZoomIn}
-                disabled={hud.cameraZoom >= 0.99}
-                aria-label="Zoom in closer to board"
-                title="Zoom in"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-[#f2e4d0] transition-colors hover:bg-[#2a2019] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f6a542]"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={handleZoomOut}
-                disabled={hud.cameraZoom <= 0.01}
-                aria-label="Zoom out from board"
-                title="Zoom out"
-                className="flex h-9 w-9 items-center justify-center rounded-md text-[#f2e4d0] transition-colors hover:bg-[#2a2019] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f6a542]"
-              >
-                <ZoomOut className="h-4 w-4" />
-              </button>
             </div>
           )}
 
