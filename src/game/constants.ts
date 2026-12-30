@@ -141,6 +141,7 @@ export interface HudSnapshot {
   playerSide: 1 | -1;
   difficulty: Difficulty;
   serveStyle: ServeStyle;
+  cameraZoom: number;
   muted: boolean;
   winner: 'player' | 'ai' | null;
   rallyCount: number;

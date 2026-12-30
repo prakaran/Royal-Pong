@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Music2, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeftRight, Music2, RotateCcw, Volume2, VolumeX, ZoomIn, ZoomOut } from 'lucide-react';
 import { CrossedBatsMark } from './components/CrossedBatsMark';
 import { SoundEngine } from './game/audio';
 import {
@@ -28,6 +28,7 @@ const INITIAL_HUD: HudSnapshot = {
   playerSide: 1,
   difficulty: 'district',
   serveStyle: 'auto',
+  cameraZoom: 0,
   muted: false,
   winner: null,
   rallyCount: 0,
@@ -186,6 +187,16 @@ export default function App() {
   const handleSwitchSide = () => {
     ensureSound().unlock();
     engineRef.current?.switchSides();
+  };
+
+  const handleZoomIn = () => {
+    ensureSound().unlock();
+    engineRef.current?.zoomIn();
+  };
+
+  const handleZoomOut = () => {
+    ensureSound().unlock();
+    engineRef.current?.zoomOut();
   };
 
   const activeTierCfg = DIFFICULTY_CONFIGS[difficulty];
@@ -449,7 +460,37 @@ export default function App() {
             </div>
           )}
 
-          {/* Subtle Bottom Difficulty & Serve Style Dock during active match */}
+          {/* Compact Right-Edge Zoom Controls (bring the board closer / wider — plus 2-finger pinch!) */}
+          {hud.phase !== 'match_over' && (
+            <div
+              className="pointer-events-auto fixed right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1.5 rounded-lg bg-[#19130f]/78 p-1 ring-1 ring-[#f4d7b2]/15"
+              role="group"
+              aria-label="Board zoom"
+            >
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                disabled={hud.cameraZoom >= 0.99}
+                aria-label="Zoom in closer to board"
+                title="Zoom in"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-[#f2e4d0] transition-colors hover:bg-[#2a2019] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+              >
+                <ZoomIn className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={hud.cameraZoom <= 0.01}
+                aria-label="Zoom out from board"
+                title="Zoom out"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-[#f2e4d0] transition-colors hover:bg-[#2a2019] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f6a542]"
+              >
+                <ZoomOut className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Subtle Bottom Serve Style & Desktop Difficulty Dock during active match */}
           {hud.phase !== 'match_over' && (
             <div className="pointer-events-none fixed inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2 px-4">
               {hud.serveHint && (
@@ -484,10 +525,11 @@ export default function App() {
                   })}
                 </div>
               )}
+              {/* Difficulty toggle bar hidden on mobile during active match (still selectable on Menu) */}
               <div
                 role="group"
                 aria-label="Opponent difficulty"
-                className="pointer-events-auto flex items-center gap-1 rounded-lg bg-[#19130f]/82 p-1 ring-1 ring-[#f4d7b2]/15"
+                className="pointer-events-auto hidden items-center gap-1 rounded-lg bg-[#19130f]/82 p-1 ring-1 ring-[#f4d7b2]/15 sm:flex"
               >
                 {TIERS.map((tier) => {
                   const active = hud.difficulty === tier;
@@ -502,8 +544,7 @@ export default function App() {
                           : 'text-[#d8c6b2] hover:text-[#fff8f0]'
                       }`}
                     >
-                      <span className="hidden sm:inline">{DIFFICULTY_CONFIGS[tier].label}</span>
-                      <span className="sm:hidden">{DIFFICULTY_CONFIGS[tier].shortLabel}</span>
+                      <span>{DIFFICULTY_CONFIGS[tier].label}</span>
                     </button>
                   );
                 })}

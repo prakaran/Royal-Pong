@@ -126,6 +126,8 @@ export class TableTennisEngine {
   // Camera framing, smooth 180° side-switch orbit, & subtle micro-shake
   private baseCamPos = new THREE.Vector3(0, 1.50, 2.98);
   private baseCamLook = new THREE.Vector3(0, 0.76, -0.20);
+  private cameraZoom = 0; // 0 = full wide board, 1 = close-up easy-to-play view
+  private zoomInitialized = false;
   private camOrbitAngle = 0;
   private camOrbitStart = 0;
   private camOrbitTarget = 0;
@@ -147,6 +149,8 @@ export class TableTennisEngine {
   private flickImpulseZ = 0;
   private lastPointerTime = 0;
   private lastPointerClientY = 0;
+  private activeTouches = new Map<number, { x: number; y: number }>();
+  private lastPinchDist: number | null = null;
 
   // Loop & lifecycle
   private frameId = 0;
@@ -166,6 +170,7 @@ export class TableTennisEngine {
   private handlePointerMoveBound: (e: PointerEvent) => void;
   private handlePointerDownBound: (e: PointerEvent) => void;
   private handlePointerUpBound: (e: PointerEvent) => void;
+  private handleWheelBound: (e: WheelEvent) => void;
   private handleContextLostBound: (e: Event) => void;
 
   constructor(
@@ -311,7 +316,8 @@ export class TableTennisEngine {
     this.handleResizeBound = () => this.updateCameraFraming();
     this.handlePointerMoveBound = (e) => this.onPointerMove(e);
     this.handlePointerDownBound = (e) => this.onPointerDown(e);
-    this.handlePointerUpBound = () => this.onPointerUp();
+    this.handlePointerUpBound = (e) => this.onPointerUp(e);
+    this.handleWheelBound = (e) => this.onWheel(e);
     this.handleContextLostBound = (e) => {
       e.preventDefault();
     };
@@ -322,6 +328,7 @@ export class TableTennisEngine {
     dom.addEventListener('pointerdown', this.handlePointerDownBound);
     window.addEventListener('pointerup', this.handlePointerUpBound);
     dom.addEventListener('pointercancel', this.handlePointerUpBound);
+    dom.addEventListener('wheel', this.handleWheelBound, { passive: false });
     dom.addEventListener('webglcontextlost', this.handleContextLostBound);
 
     this.emitHud(true);
@@ -429,28 +436,62 @@ export class TableTennisEngine {
     const h = this.container.clientHeight || window.innerHeight;
     const aspect = w / Math.max(1, h);
 
+    if (!this.zoomInitialized) {
+      // Give mobile portrait players a closer, larger default board view right away
+      this.cameraZoom = aspect < 0.85 ? 0.35 : 0;
+      this.zoomInitialized = true;
+    }
+
+    const z = THREE.MathUtils.clamp(this.cameraZoom, 0, 1);
+
     this.renderer.setSize(w, h, false);
     this.camera.aspect = aspect;
 
     if (aspect < 0.85) {
-      // Mobile portrait: pulled back with wider FOV so full table width, near baseline & net posts fit cleanly
+      // Mobile portrait: smoothly brings the board up to 1.4m closer on zoom-in
       const portraitT = Math.min(1, (0.85 - aspect) / 0.40);
-      this.camera.fov = THREE.MathUtils.lerp(60, 68, portraitT);
-      this.baseCamPos.set(0, THREE.MathUtils.lerp(1.58, 1.66, portraitT), THREE.MathUtils.lerp(3.48, 4.10, portraitT));
-      this.baseCamLook.set(0, 0.76, -0.14);
+      const fovWide = THREE.MathUtils.lerp(60, 68, portraitT);
+      const fovClose = THREE.MathUtils.lerp(52, 58, portraitT);
+      const yWide = THREE.MathUtils.lerp(1.58, 1.66, portraitT);
+      const yClose = THREE.MathUtils.lerp(1.40, 1.46, portraitT);
+      const zWide = THREE.MathUtils.lerp(3.48, 4.10, portraitT);
+      const zClose = THREE.MathUtils.lerp(2.38, 2.70, portraitT);
+      this.camera.fov = THREE.MathUtils.lerp(fovWide, fovClose, z);
+      this.baseCamPos.set(
+        0,
+        THREE.MathUtils.lerp(yWide, yClose, z),
+        THREE.MathUtils.lerp(zWide, zClose, z),
+      );
+      this.baseCamLook.set(0, THREE.MathUtils.lerp(0.76, 0.78, z), THREE.MathUtils.lerp(-0.14, -0.02, z));
     } else if (aspect < 1.35) {
       // Tablet / compact square window
-      this.camera.fov = 52;
-      this.baseCamPos.set(0, 1.56, 3.24);
-      this.baseCamLook.set(0, 0.76, -0.16);
+      this.camera.fov = THREE.MathUtils.lerp(52, 46, z);
+      this.baseCamPos.set(0, THREE.MathUtils.lerp(1.56, 1.42, z), THREE.MathUtils.lerp(3.24, 2.42, z));
+      this.baseCamLook.set(0, THREE.MathUtils.lerp(0.76, 0.78, z), THREE.MathUtils.lerp(-0.16, -0.04, z));
     } else {
-      // Desktop landscape: full table board (both baselines + sidelines + net) framed with Himalayan horizon
-      this.camera.fov = 46;
-      this.baseCamPos.set(0, 1.50, 2.98);
-      this.baseCamLook.set(0, 0.76, -0.20);
+      // Desktop landscape: full table board framed with Himalayan horizon, zoomable closer
+      this.camera.fov = THREE.MathUtils.lerp(46, 42, z);
+      this.baseCamPos.set(0, THREE.MathUtils.lerp(1.50, 1.38, z), THREE.MathUtils.lerp(2.98, 2.26, z));
+      this.baseCamLook.set(0, THREE.MathUtils.lerp(0.76, 0.78, z), THREE.MathUtils.lerp(-0.20, -0.06, z));
     }
 
     this.camera.updateProjectionMatrix();
+  }
+
+  public setZoom(value: number): void {
+    const next = THREE.MathUtils.clamp(value, 0, 1);
+    if (Math.abs(next - this.cameraZoom) < 0.002) return;
+    this.cameraZoom = next;
+    this.updateCameraFraming();
+    this.emitHud(true);
+  }
+
+  public zoomIn(): void {
+    this.setZoom(this.cameraZoom + 0.22);
+  }
+
+  public zoomOut(): void {
+    this.setZoom(this.cameraZoom - 0.22);
   }
 
   // ── Public UI API ──────────────────────────────────────────────────────────
@@ -570,8 +611,18 @@ export class TableTennisEngine {
 
   private onPointerDown(e: PointerEvent): void {
     this.sound.unlock();
-    this.pointerActive = true;
     this.isTouchInput = e.pointerType === 'touch';
+
+    if (this.isTouchInput) {
+      this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activeTouches.size >= 2) {
+        // Two-finger pinch gesture starts -> pause paddle snapping while zooming
+        this.lastPinchDist = this.getTouchPinchDistance();
+        return;
+      }
+    }
+
+    this.pointerActive = true;
     this.lastPointerTime = performance.now();
     this.lastPointerClientY = e.clientY;
     this.updateNormalizedPointer(e);
@@ -586,10 +637,26 @@ export class TableTennisEngine {
   }
 
   private onPointerMove(e: PointerEvent): void {
+    this.isTouchInput = e.pointerType === 'touch';
+
+    if (this.isTouchInput && this.activeTouches.has(e.pointerId)) {
+      this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activeTouches.size >= 2) {
+        const dist = this.getTouchPinchDistance();
+        if (this.lastPinchDist !== null && dist !== null) {
+          const delta = (dist - this.lastPinchDist) / Math.max(140, window.innerWidth * 0.55);
+          if (Math.abs(delta) > 0.002) {
+            this.setZoom(this.cameraZoom + delta * 1.15);
+          }
+        }
+        this.lastPinchDist = dist;
+        return;
+      }
+    }
+
     const now = performance.now();
     const dt = Math.max(0.008, (now - this.lastPointerTime) / 1000);
     const prevY = this.lastPointerClientY;
-    this.isTouchInput = e.pointerType === 'touch';
     this.lastPointerTime = now;
     this.lastPointerClientY = e.clientY;
     this.updateNormalizedPointer(e);
@@ -620,8 +687,26 @@ export class TableTennisEngine {
     this.mapPointerToPaddleTarget();
   }
 
-  private onPointerUp(): void {
-    this.pointerActive = false;
+  private onPointerUp(e: PointerEvent): void {
+    if (this.activeTouches.has(e.pointerId)) {
+      this.activeTouches.delete(e.pointerId);
+      if (this.activeTouches.size < 2) {
+        this.lastPinchDist = null;
+      }
+    }
+    this.pointerActive = this.activeTouches.size > 0;
+  }
+
+  private getTouchPinchDistance(): number | null {
+    if (this.activeTouches.size < 2) return null;
+    const pts = Array.from(this.activeTouches.values());
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  }
+
+  private onWheel(e: WheelEvent): void {
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.09 : -0.09;
+    this.setZoom(this.cameraZoom + step);
   }
 
   /**
@@ -1444,6 +1529,7 @@ export class TableTennisEngine {
       playerSide: this.playerSide,
       difficulty: this.ai.getDifficulty(),
       serveStyle: this.serveStyle,
+      cameraZoom: this.cameraZoom,
       muted: this.sound.isMuted(),
       winner: this.winner,
       rallyCount: this.rallyCount,
@@ -1468,6 +1554,7 @@ export class TableTennisEngine {
     dom.removeEventListener('pointerdown', this.handlePointerDownBound);
     window.removeEventListener('pointerup', this.handlePointerUpBound);
     dom.removeEventListener('pointercancel', this.handlePointerUpBound);
+    dom.removeEventListener('wheel', this.handleWheelBound);
     dom.removeEventListener('webglcontextlost', this.handleContextLostBound);
 
     if (this.ownsSound) {
