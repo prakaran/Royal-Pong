@@ -1,0 +1,6 @@
+{
+  "name": "Royal Pong",
+  "description": "Royal Pong: 3D rooftop table tennis overlooking Kathmandu Valley with realistic spin physics, authentic bounce-first serves, responsive mouse and touch controls, and natural acoustics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
